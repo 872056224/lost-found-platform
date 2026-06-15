@@ -1,0 +1,9 @@
+docs/
+prototype/
+rules.md
+*.log
+/target/
+/node_modules/
+/dist/
+.idea/
+*.iml
