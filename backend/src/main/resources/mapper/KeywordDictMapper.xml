@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.KeywordDictMapper">
+
+    <insert id="insertOrUpdate">
+        INSERT INTO keyword_dict (word, category_id, freq, update_time)
+        VALUES (#{word}, #{categoryId}, 1, NOW())
+        ON DUPLICATE KEY UPDATE freq = freq + 1, update_time = NOW()
+    </insert>
+</mapper>

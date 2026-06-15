@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.NoticeMapper">
+
+    <select id="selectPublished" resultType="com.lostfound.entity.Notice">
+        SELECT id, title, is_top, create_time FROM notice
+        WHERE status = 1 ORDER BY is_top DESC, create_time DESC LIMIT #{limit}
+    </select>
+
+    <select id="selectAll" resultType="com.lostfound.entity.Notice">
+        SELECT * FROM notice ORDER BY is_top DESC, create_time DESC
+    </select>
+
+    <select id="selectById" resultType="com.lostfound.entity.Notice">
+        SELECT * FROM notice WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO notice (title, content, publisher_id, is_top, status, create_time, update_time)
+        VALUES (#{title}, #{content}, #{publisherId}, #{isTop}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE notice SET title = #{title}, content = #{content}, is_top = #{isTop},
+            status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM notice WHERE id = #{id}</delete>
+</mapper>

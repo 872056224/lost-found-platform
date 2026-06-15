@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.CategoryMapper">
+
+    <select id="selectAll" resultType="com.lostfound.entity.Category">
+        SELECT id, name, sort_order, create_time FROM category ORDER BY sort_order
+    </select>
+
+    <select id="selectById" resultType="com.lostfound.entity.Category">
+        SELECT id, name, sort_order, create_time FROM category WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO category (name, sort_order, create_time) VALUES (#{name}, #{sortOrder}, NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE category SET name = #{name}, sort_order = #{sortOrder} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM category WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM category
+    </select>
+</mapper>

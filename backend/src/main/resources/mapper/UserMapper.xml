@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.UserMapper">
+
+    <select id="selectByUsername" resultType="com.lostfound.entity.User">
+        SELECT id, username, password, real_name, phone, role, status, create_time
+        FROM user WHERE username = #{username}
+    </select>
+
+    <select id="selectById" resultType="com.lostfound.entity.User">
+        SELECT id, username, real_name, phone, role, status, create_time
+        FROM user WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user (username, password, real_name, phone, role, status, create_time)
+        VALUES (#{username}, #{password}, #{realName}, #{phone}, #{role}, #{status}, NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE user
+        <set>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="password != null">password = #{password},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+</mapper>

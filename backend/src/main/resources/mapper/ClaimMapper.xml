@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.ClaimMapper">
+
+    <resultMap id="ClaimWithJoin" type="com.lostfound.entity.Claim">
+        <id column="id" property="id"/>
+        <result column="item_id" property="itemId"/>
+        <result column="user_id" property="userId"/>
+        <result column="type" property="type"/>
+        <result column="description" property="description"/>
+        <result column="contact" property="contact"/>
+        <result column="status" property="status"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="auditor_id" property="auditorId"/>
+        <result column="resolution_type" property="resolutionType"/>
+        <result column="create_time" property="createTime"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="applicant_name" property="applicantName"/>
+        <result column="item_title" property="itemTitle"/>
+        <result column="item_type" property="itemType"/>
+        <result column="item_status" property="itemStatus"/>
+        <result column="item_description" property="itemDescription"/>
+        <result column="item_secret_location" property="itemSecretLocation"/>
+        <result column="item_secret_time" property="itemSecretTime"/>
+        <result column="item_secret_detail" property="itemSecretDetail"/>
+        <result column="item_detail_images" property="itemDetailImages"/>
+        <result column="item_overview_image" property="itemOverviewImage"/>
+    </resultMap>
+
+    <!-- SQL-08: 管理员审核列表（含物品隐藏信息） -->
+    <select id="selectAuditList" resultMap="ClaimWithJoin">
+        SELECT cl.id, cl.item_id, cl.user_id, cl.type, cl.description, cl.contact,
+               cl.status, cl.create_time,
+               u.real_name AS applicant_name,
+               i.title AS item_title, i.type AS item_type, i.status AS item_status
+        FROM claim cl
+        LEFT JOIN user u ON cl.user_id = u.id
+        LEFT JOIN item i ON cl.item_id = i.id
+        <where>
+            <if test="type != null">AND cl.type = #{type}</if>
+            <if test="status != null">AND cl.status = #{status}</if>
+        </where>
+        ORDER BY cl.create_time ASC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countAuditList" resultType="int">
+        SELECT COUNT(*) FROM claim cl
+        <where>
+            <if test="type != null">AND cl.type = #{type}</if>
+            <if test="status != null">AND cl.status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- SQL-09: 审核详情（含物品隐藏信息+细节图） -->
+    <select id="selectAuditDetail" resultMap="ClaimWithJoin">
+        SELECT cl.*, u.real_name AS applicant_name,
+               i.title AS item_title, i.type AS item_type, i.status AS item_status,
+               i.description AS item_description,
+               i.secret_location AS item_secret_location,
+               i.secret_time AS item_secret_time,
+               i.secret_detail AS item_secret_detail,
+               i.detail_images AS item_detail_images,
+               i.overview_image AS item_overview_image
+        FROM claim cl
+        LEFT JOIN user u ON cl.user_id = u.id
+        LEFT JOIN item i ON cl.item_id = i.id
+        WHERE cl.id = #{id}
+    </select>
+
+    <!-- SQL-10: 我的申请列表 -->
+    <select id="selectMyApplications" resultMap="ClaimWithJoin">
+        SELECT cl.*, i.title AS item_title, i.type AS item_type, i.status AS item_status,
+               u2.phone AS publisher_phone, u2.real_name AS publisher_name
+        FROM claim cl LEFT JOIN item i ON cl.item_id = i.id
+        LEFT JOIN user u2 ON i.user_id = u2.id
+        WHERE cl.user_id = #{userId}
+        <if test="type != null">AND cl.type = #{type}</if>
+        ORDER BY cl.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countMyApplications" resultType="int">
+        SELECT COUNT(*) FROM claim WHERE user_id = #{userId}
+        <if test="type != null">AND type = #{type}</if>
+    </select>
+
+    <select id="selectById" resultMap="ClaimWithJoin">
+        SELECT cl.*, i.title AS item_title, i.type AS item_type, i.status AS item_status
+        FROM claim cl LEFT JOIN item i ON cl.item_id = i.id
+        WHERE cl.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO claim (item_id, user_id, type, description, contact, resolution_type, status, create_time)
+        VALUES (#{itemId}, #{userId}, #{type}, #{description}, #{contact}, #{resolutionType}, 0, NOW())
+    </insert>
+
+    <update id="audit">
+        UPDATE claim SET status = #{status}, audit_remark = #{auditRemark},
+            auditor_id = #{auditorId},
+            <if test="resolutionType != null">resolution_type = #{resolutionType},</if>
+            audit_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByItemIds" resultMap="ClaimWithJoin">
+        SELECT cl.*, u.real_name AS applicant_name
+        FROM claim cl LEFT JOIN user u ON cl.user_id = u.id
+        WHERE cl.item_id IN
+        <foreach collection="itemIds" item="iid" open="(" separator="," close=")">#{iid}</foreach>
+        ORDER BY cl.create_time DESC
+    </select>
+
+    <delete id="deleteByItemId">DELETE FROM claim WHERE item_id = #{itemId}</delete>
+
+    <select id="countByItemAndUser" resultType="int">
+        SELECT COUNT(*) FROM claim WHERE item_id = #{itemId} AND user_id = #{userId}
+    </select>
+</mapper>

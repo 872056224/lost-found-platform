@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lostfound.mapper.ItemMapper">
+
+    <resultMap id="ItemWithJoin" type="com.lostfound.entity.Item">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="type" property="type"/>
+        <result column="title" property="title"/>
+        <result column="keywords" property="keywords"/>
+        <result column="description" property="description"/>
+        <result column="location" property="location"/>
+        <result column="item_date" property="itemDate"/>
+        <result column="overview_image" property="overviewImage"/>
+        <result column="detail_images" property="detailImages"/>
+        <result column="secret_location" property="secretLocation"/>
+        <result column="secret_time" property="secretTime"/>
+        <result column="secret_detail" property="secretDetail"/>
+        <result column="status" property="status"/>
+        <result column="preferred_resolution" property="preferredResolution"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="expire_time" property="expireTime"/>
+        <result column="username" property="username"/>
+        <result column="real_name" property="realName"/>
+        <result column="category_name" property="categoryName"/>
+    </resultMap>
+
+    <!-- SQL-01: 多条件分页查询公开列表（排除隐藏字段+细节图） -->
+    <select id="selectPublicList" resultMap="ItemWithJoin">
+        SELECT i.id, i.user_id, i.category_id, i.type, i.title,
+               i.description, i.location, i.item_date, i.overview_image,
+               i.status, i.create_time, i.update_time, i.expire_time,
+               u.username, c.name AS category_name
+        FROM item i
+        LEFT JOIN user u ON i.user_id = u.id
+        LEFT JOIN category c ON i.category_id = c.id
+        <where>
+            <if test="type != null">AND i.type = #{type}</if>
+            <if test="categoryId != null">AND i.category_id = #{categoryId}</if>
+            <if test="status != null">AND i.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (i.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR i.description LIKE CONCAT('%', #{keyword}, '%')
+                     OR i.location LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND i.item_date >= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND i.item_date &lt;= #{endDate}
+            </if>
+            <if test="excludeStatuses != null and excludeStatuses.size() > 0">
+                AND i.status NOT IN
+                <foreach collection="excludeStatuses" item="es" open="(" separator="," close=")">#{es}</foreach>
+            </if>
+        </where>
+        ORDER BY i.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countPublicList" resultType="int">
+        SELECT COUNT(*) FROM item i
+        <where>
+            <if test="type != null">AND i.type = #{type}</if>
+            <if test="categoryId != null">AND i.category_id = #{categoryId}</if>
+            <if test="status != null">AND i.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (i.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR i.description LIKE CONCAT('%', #{keyword}, '%')
+                     OR i.location LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND i.item_date >= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND i.item_date &lt;= #{endDate}
+            </if>
+            <if test="excludeStatuses != null and excludeStatuses.size() > 0">
+                AND i.status NOT IN
+                <foreach collection="excludeStatuses" item="es" open="(" separator="," close=")">#{es}</foreach>
+            </if>
+        </where>
+    </select>
+
+    <!-- SQL-02: 公开详情（排除hidden字段） -->
+    <select id="selectPublicById" resultMap="ItemWithJoin">
+        SELECT i.id, i.user_id, i.category_id, i.type, i.title,
+               i.description, i.location, i.item_date, i.overview_image,
+               i.status, i.preferred_resolution, i.create_time, i.update_time, i.expire_time,
+               u.username, u.real_name, c.name AS category_name
+        FROM item i
+        LEFT JOIN user u ON i.user_id = u.id
+        LEFT JOIN category c ON i.category_id = c.id
+        WHERE i.id = #{id}
+    </select>
+
+    <!-- SQL-03: 查询隐藏信息（权限校验在Service层） -->
+    <select id="selectSecretById" resultMap="ItemWithJoin">
+        SELECT i.secret_location, i.secret_time, i.secret_detail, i.detail_images,
+               i.user_id, i.id
+        FROM item i WHERE i.id = #{id}
+    </select>
+
+    <!-- 我的发布列表（含隐藏字段） -->
+    <select id="selectMyList" resultMap="ItemWithJoin">
+        SELECT i.id, i.user_id, i.category_id, i.type, i.title,
+               i.description, i.location, i.item_date, i.overview_image,
+               i.secret_location, i.secret_time, i.secret_detail, i.detail_images,
+               i.status, i.create_time, i.update_time, i.expire_time,
+               c.name AS category_name
+        FROM item i LEFT JOIN category c ON i.category_id = c.id
+        WHERE i.user_id = #{userId}
+        <if test="type != null">AND i.type = #{type}</if>
+        <if test="status != null">AND i.status = #{status}</if>
+        ORDER BY i.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countMyList" resultType="int">
+        SELECT COUNT(*) FROM item WHERE user_id = #{userId}
+        <if test="type != null">AND type = #{type}</if>
+        <if test="status != null">AND status = #{status}</if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO item (user_id, category_id, type, title, keywords, description,
+            location, item_date, overview_image, detail_images,
+            secret_location, secret_time, secret_detail,
+            preferred_resolution,
+            status, create_time, update_time, expire_time)
+        VALUES (#{userId}, #{categoryId}, #{type}, #{title}, #{keywords}, #{description},
+            #{location}, #{itemDate}, #{overviewImage}, #{detailImages},
+            #{secretLocation}, #{secretTime}, #{secretDetail},
+            #{preferredResolution},
+            0, NOW(), NOW(), #{expireTime})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE item SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateExpireTime">
+        UPDATE item SET expire_time = #{expireTime} WHERE id = #{id}
+    </update>
+
+    <!-- SQL-04: 批量更新过期物品 -->
+    <update id="batchExpire">
+        UPDATE item SET status = 4, update_time = NOW()
+        WHERE status = 1 AND expire_time &lt; NOW()
+    </update>
+
+    <!-- SQL-05: 判重-查询同分类活跃物品关键词 -->
+    <select id="selectKeywordsByCategory" resultType="map">
+        SELECT i.id, i.title, i.keywords FROM item i
+        WHERE i.category_id = #{categoryId}
+          AND i.status IN (0, 1)
+          AND i.keywords IS NOT NULL AND i.keywords != ''
+        <if test="excludeId != null">AND i.id != #{excludeId}</if>
+    </select>
+
+    <!-- SQL-06: 各状态物品数量统计 -->
+    <select id="countByStatus" resultType="map">
+        SELECT status, COUNT(*) AS cnt FROM item GROUP BY status
+    </select>
+
+    <delete id="deleteById">DELETE FROM item WHERE id = #{id}</delete>
+
+    <delete id="batchDelete">
+        DELETE FROM item WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <delete id="deleteExpired">DELETE FROM item WHERE status = 4</delete>
+
+    <!-- SQL-07: 各分类物品数量统计 -->
+    <select id="countByCategory" resultType="map">
+        SELECT c.id AS category_id, c.name AS category_name, COUNT(i.id) AS cnt
+        FROM category c LEFT JOIN item i ON c.id = i.category_id
+        <if test="type != null">AND i.type = #{type}</if>
+        GROUP BY c.id, c.name ORDER BY c.sort_order
+    </select>
+</mapper>
